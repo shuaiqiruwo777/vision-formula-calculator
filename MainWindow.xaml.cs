@@ -69,7 +69,7 @@ public partial class MainWindow : Window
 
         if (errors.Count > 0)
         {
-            StatusTextBlock.Foreground = Brushes.OrangeRed;
+            StatusTextBlock.Foreground = new SolidColorBrush(Color.FromRgb(214, 69, 69));
             StatusTextBlock.Text = string.Join("；", errors);
             PrimaryResultTextBlock.Text = "请修正输入";
             AllResultsTextBox.Text = "输入只能是大于 0 的数字。";
@@ -435,12 +435,12 @@ public partial class MainWindow : Window
 
         if (warnings.Count > 0)
         {
-            StatusTextBlock.Foreground = Brushes.Gold;
+            StatusTextBlock.Foreground = new SolidColorBrush(Color.FromRgb(183, 121, 31));
             StatusTextBlock.Text = string.Join("；", warnings);
             return;
         }
 
-        StatusTextBlock.Foreground = new SolidColorBrush(Color.FromRgb(168, 246, 255));
+        StatusTextBlock.Foreground = new SolidColorBrush(Color.FromRgb(47, 125, 116));
 
         if (count == 0)
         {
