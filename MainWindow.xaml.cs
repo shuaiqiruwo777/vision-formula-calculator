@@ -9,21 +9,81 @@ namespace VisionFormulaCalculator;
 
 public partial class MainWindow : Window
 {
+    private static readonly string[] AdditionalResolutions =
+    [
+        "1920*1080",
+        "2592*1944",
+        "3072*2048",
+        "3840*2160",
+        "5496*3672",
+        "6000*4000"
+    ];
+
+    private static readonly string[] AdditionalPixelSizes =
+    [
+        "2*2",
+        "2.74*2.74",
+        "2.8*2.8",
+        "3.76*3.76"
+    ];
+
+    private static readonly IReadOnlyDictionary<string, int> ResolutionPixelLabels =
+        new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["720*540"] = 40,
+            ["1280*1024"] = 130,
+            ["1440*1080"] = 160,
+            ["1624*1240"] = 200,
+            ["1920*1080"] = 200,
+            ["1920*1200"] = 230,
+            ["2048*1200"] = 250,
+            ["2048*1536"] = 300,
+            ["2048*2048"] = 400,
+            ["2432*2048"] = 500,
+            ["2448*2048"] = 500,
+            ["2592*1944"] = 500,
+            ["2592*2048"] = 500,
+            ["2600*2160"] = 500,
+            ["3072*2048"] = 600,
+            ["3840*2160"] = 800,
+            ["3840*2748"] = 1000,
+            ["3840*3000"] = 1200,
+            ["4000*3000"] = 1200,
+            ["4024*3036"] = 1200,
+            ["4096*2160"] = 900,
+            ["4096*3000"] = 1200,
+            ["4096*3072"] = 1200,
+            ["5120*5120"] = 2500,
+            ["5472*3648"] = 2000,
+            ["5496*3672"] = 2000,
+            ["6000*4000"] = 2400
+        };
+
     private bool _isReady;
+    private bool _isUpdatingCameraSelectors;
 
     public MainWindow()
     {
         InitializeComponent();
+        InitializeCameraSelectors();
         _isReady = true;
         CalculateAndRender();
     }
 
     private void InputTextChanged(object sender, TextChangedEventArgs e)
     {
-        if (_isReady)
+        if (!_isReady || _isUpdatingCameraSelectors)
         {
-            CalculateAndRender();
+            return;
         }
+
+        if (sender is ComboBox comboBox
+            && (comboBox == PixelResolutionComboBox || comboBox == PixelSizeComboBox))
+        {
+            HandleCameraParameterTextChanged(comboBox);
+        }
+
+        CalculateAndRender();
     }
 
     private void TargetSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -34,32 +94,404 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CameraModelSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_isReady || _isUpdatingCameraSelectors)
+        {
+            return;
+        }
+
+        if (CameraModelComboBox.SelectedItem is not string model)
+        {
+            return;
+        }
+
+        CameraSpec? camera = CameraCatalog.All.FirstOrDefault(
+            item => string.Equals(item.Model, model, StringComparison.OrdinalIgnoreCase));
+
+        if (camera is null)
+        {
+            return;
+        }
+
+        _isUpdatingCameraSelectors = true;
+        try
+        {
+            SetComboOptions(
+                PixelResolutionComboBox,
+                GetAllResolutions(),
+                camera.Resolution,
+                formatResolution: true);
+            SetComboOptions(PixelSizeComboBox, GetAllPixelSizes(), camera.PixelSize);
+        }
+        finally
+        {
+            _isUpdatingCameraSelectors = false;
+        }
+
+        CalculateAndRender();
+    }
+
+    private void CameraParameterSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_isReady || _isUpdatingCameraSelectors || sender is not ComboBox comboBox)
+        {
+            return;
+        }
+
+        if (comboBox.SelectedItem is not string selectedValue)
+        {
+            CalculateAndRender();
+            return;
+        }
+
+        if (comboBox == PixelResolutionComboBox)
+        {
+            string? resolution = NormalizeCatalogPair(selectedValue, allowSingleValue: false);
+            if (resolution is not null)
+            {
+                ApplyResolutionFilter(resolution);
+            }
+        }
+        else if (comboBox == PixelSizeComboBox)
+        {
+            ApplyPixelSizeFilter(selectedValue);
+        }
+
+        CalculateAndRender();
+    }
+
     private void SampleButtonClick(object sender, RoutedEventArgs e)
     {
-        PixelResolutionComboBox.Text = "5472*3648";
-        PixelSizeComboBox.Text = "2.4*2.4";
-        FovLongTextBox.Clear();
-        FovShortTextBox.Text = "100";
-        WorkingDistanceTextBox.Text = "500";
-        FocalLengthTextBox.Clear();
-        MagnificationTextBox.Clear();
-        TargetComboBox.SelectedIndex = 1;
+        _isUpdatingCameraSelectors = true;
+        try
+        {
+            InitializeCameraSelectors();
+            CameraModelComboBox.SelectedItem = "OPT-CC1-C050-GG1-03";
+            SetComboOptions(
+                PixelResolutionComboBox,
+                GetAllResolutions(),
+                "2448*2048",
+                formatResolution: true);
+            SetComboOptions(PixelSizeComboBox, GetAllPixelSizes(), "3.45*3.45");
+            FovLongTextBox.Clear();
+            FovShortTextBox.Text = "100";
+            WorkingDistanceTextBox.Text = "500";
+            FocalLengthTextBox.Clear();
+            MagnificationTextBox.Clear();
+            TargetComboBox.SelectedIndex = 1;
+        }
+        finally
+        {
+            _isUpdatingCameraSelectors = false;
+        }
+
         CalculateAndRender();
     }
 
     private void ClearButtonClick(object sender, RoutedEventArgs e)
     {
-        PixelResolutionComboBox.SelectedIndex = -1;
-        PixelResolutionComboBox.Text = string.Empty;
-        PixelSizeComboBox.SelectedIndex = -1;
-        PixelSizeComboBox.Text = string.Empty;
-        FovLongTextBox.Clear();
-        FovShortTextBox.Clear();
-        WorkingDistanceTextBox.Clear();
-        FocalLengthTextBox.Clear();
-        MagnificationTextBox.Clear();
-        TargetComboBox.SelectedIndex = 0;
+        _isUpdatingCameraSelectors = true;
+        try
+        {
+            InitializeCameraSelectors();
+            FovLongTextBox.Clear();
+            FovShortTextBox.Clear();
+            WorkingDistanceTextBox.Clear();
+            FocalLengthTextBox.Clear();
+            MagnificationTextBox.Clear();
+            TargetComboBox.SelectedIndex = 0;
+        }
+        finally
+        {
+            _isUpdatingCameraSelectors = false;
+        }
+
         CalculateAndRender();
+    }
+
+    private void InitializeCameraSelectors()
+    {
+        bool wasUpdating = _isUpdatingCameraSelectors;
+        _isUpdatingCameraSelectors = true;
+        try
+        {
+            SetCameraModelOptions(CameraCatalog.All, null);
+            SetComboOptions(
+                PixelResolutionComboBox,
+                GetAllResolutions(),
+                null,
+                formatResolution: true);
+            SetComboOptions(PixelSizeComboBox, GetAllPixelSizes(), null);
+        }
+        finally
+        {
+            _isUpdatingCameraSelectors = wasUpdating;
+        }
+    }
+
+    private static IEnumerable<string> GetAllResolutions()
+    {
+        return CameraCatalog.All
+            .Select(camera => camera.Resolution)
+            .Concat(AdditionalResolutions);
+    }
+
+    private static IEnumerable<string> GetAllPixelSizes()
+    {
+        return CameraCatalog.All
+            .Select(camera => camera.PixelSize)
+            .Concat(AdditionalPixelSizes);
+    }
+
+    private void ApplyResolutionFilter(string resolution)
+    {
+        List<CameraSpec> resolutionMatches = CameraCatalog.All
+            .Where(camera => string.Equals(camera.Resolution, resolution, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        _isUpdatingCameraSelectors = true;
+        try
+        {
+            List<string> pixelSizes = resolutionMatches
+                .Select(camera => camera.PixelSize)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            string? currentPixelSize = NormalizeCatalogPair(PixelSizeComboBox.Text, allowSingleValue: true);
+            string? selectedPixelSize = pixelSizes.Count == 1
+                ? pixelSizes[0]
+                : pixelSizes.FirstOrDefault(value => value == currentPixelSize);
+
+            List<CameraSpec> filteredCameras = selectedPixelSize is null
+                ? resolutionMatches
+                : resolutionMatches
+                    .Where(camera => camera.PixelSize == selectedPixelSize)
+                    .ToList();
+
+            string? currentModel = CameraModelComboBox.SelectedItem as string;
+            string? selectedModel = filteredCameras.Any(camera => camera.Model == currentModel)
+                ? currentModel
+                : filteredCameras.Count == 1 ? filteredCameras[0].Model : null;
+
+            SetCameraModelOptions(filteredCameras, selectedModel);
+            SetComboOptions(
+                PixelSizeComboBox,
+                pixelSizes.Count > 0 ? pixelSizes : GetAllPixelSizes(),
+                selectedPixelSize);
+        }
+        finally
+        {
+            _isUpdatingCameraSelectors = false;
+        }
+    }
+
+    private void ApplyPixelSizeFilter(string pixelSize)
+    {
+        List<CameraSpec> pixelSizeMatches = CameraCatalog.All
+            .Where(camera => string.Equals(camera.PixelSize, pixelSize, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        _isUpdatingCameraSelectors = true;
+        try
+        {
+            List<string> resolutions = pixelSizeMatches
+                .Select(camera => camera.Resolution)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            string? currentResolution = NormalizeCatalogPair(
+                PixelResolutionComboBox.Text,
+                allowSingleValue: false);
+            string? selectedResolution = resolutions.Count == 1
+                ? resolutions[0]
+                : resolutions.FirstOrDefault(value => value == currentResolution);
+
+            List<CameraSpec> filteredCameras = selectedResolution is null
+                ? pixelSizeMatches
+                : pixelSizeMatches
+                    .Where(camera => camera.Resolution == selectedResolution)
+                    .ToList();
+
+            string? currentModel = CameraModelComboBox.SelectedItem as string;
+            string? selectedModel = filteredCameras.Any(camera => camera.Model == currentModel)
+                ? currentModel
+                : filteredCameras.Count == 1 ? filteredCameras[0].Model : null;
+
+            SetCameraModelOptions(filteredCameras, selectedModel);
+            SetComboOptions(
+                PixelResolutionComboBox,
+                resolutions.Count > 0 ? resolutions : GetAllResolutions(),
+                selectedResolution,
+                formatResolution: true);
+        }
+        finally
+        {
+            _isUpdatingCameraSelectors = false;
+        }
+    }
+
+    private void HandleCameraParameterTextChanged(ComboBox comboBox)
+    {
+        bool isResolution = comboBox == PixelResolutionComboBox;
+        string? normalized = NormalizeCatalogPair(
+            comboBox.Text,
+            allowSingleValue: !isResolution);
+
+        if (string.IsNullOrWhiteSpace(comboBox.Text))
+        {
+            string? otherValue = isResolution
+                ? NormalizeCatalogPair(PixelSizeComboBox.Text, allowSingleValue: true)
+                : NormalizeCatalogPair(PixelResolutionComboBox.Text, allowSingleValue: false);
+
+            _isUpdatingCameraSelectors = true;
+            try
+            {
+                SetCameraModelOptions(CameraCatalog.All, null);
+                if (isResolution)
+                {
+                    SetComboOptions(PixelSizeComboBox, GetAllPixelSizes(), otherValue);
+                }
+                else
+                {
+                    SetComboOptions(
+                        PixelResolutionComboBox,
+                        GetAllResolutions(),
+                        otherValue,
+                        formatResolution: true);
+                }
+            }
+            finally
+            {
+                _isUpdatingCameraSelectors = false;
+            }
+
+            return;
+        }
+
+        if (CameraModelComboBox.SelectedItem is string selectedModel)
+        {
+            CameraSpec? camera = CameraCatalog.All.FirstOrDefault(item => item.Model == selectedModel);
+            string? expected = isResolution ? camera?.Resolution : camera?.PixelSize;
+
+            if (!string.Equals(normalized, expected, StringComparison.OrdinalIgnoreCase))
+            {
+                CameraModelComboBox.SelectedIndex = -1;
+            }
+        }
+
+        if (comboBox.SelectedItem is null && normalized is not null)
+        {
+            if (isResolution && CameraCatalog.All.Any(camera => camera.Resolution == normalized))
+            {
+                ApplyResolutionFilter(normalized);
+            }
+            else if (!isResolution && CameraCatalog.All.Any(camera => camera.PixelSize == normalized))
+            {
+                ApplyPixelSizeFilter(normalized);
+            }
+        }
+    }
+
+    private void SetCameraModelOptions(IEnumerable<CameraSpec> cameras, string? selectedModel)
+    {
+        List<string> models = cameras
+            .Select(camera => camera.Model)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(model => model, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        CameraModelComboBox.ItemsSource = models;
+        CameraModelComboBox.SelectedItem = selectedModel is not null && models.Contains(selectedModel)
+            ? selectedModel
+            : null;
+    }
+
+    private static void SetComboOptions(
+        ComboBox comboBox,
+        IEnumerable<string> values,
+        string? selectedValue,
+        bool formatResolution = false)
+    {
+        List<string> rawOptions = values
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        List<string> displayOptions = formatResolution
+            ? rawOptions.Select(FormatResolutionDisplay).ToList()
+            : rawOptions;
+
+        comboBox.ItemsSource = displayOptions;
+        string? matchingValue = selectedValue is null
+            ? null
+            : rawOptions.FirstOrDefault(value => string.Equals(
+                value,
+                selectedValue,
+                StringComparison.OrdinalIgnoreCase));
+
+        string? matchingDisplay = matchingValue is null
+            ? null
+            : formatResolution ? FormatResolutionDisplay(matchingValue) : matchingValue;
+
+        comboBox.SelectedItem = matchingDisplay;
+        comboBox.Text = matchingDisplay ?? string.Empty;
+    }
+
+    private static string FormatResolutionDisplay(string resolution)
+    {
+        if (!ResolutionPixelLabels.TryGetValue(resolution, out int tenThousandPixels))
+        {
+            string[] parts = resolution.Split('*');
+            if (parts.Length == 2
+                && int.TryParse(parts[0], out int width)
+                && int.TryParse(parts[1], out int height))
+            {
+                double rawValue = width * (double)height / 10000;
+                tenThousandPixels = (int)(Math.Round(
+                    rawValue / 10,
+                    MidpointRounding.AwayFromZero) * 10);
+            }
+        }
+
+        return tenThousandPixels > 0
+            ? $"{resolution}|{tenThousandPixels}W像素"
+            : resolution;
+    }
+
+    private static string? NormalizeCatalogPair(string raw, bool allowSingleValue)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+
+        string normalized = raw.Split('|', 2)[0]
+            .Trim()
+            .Replace('×', '*')
+            .Replace('＊', '*')
+            .Replace('X', 'x')
+            .Replace('，', ',')
+            .Replace('；', ';');
+
+        string[] parts = Regex
+            .Split(normalized, @"[x\*\/\\,;\s]+")
+            .Where(part => !string.IsNullOrWhiteSpace(part))
+            .ToArray();
+
+        if (parts.Length == 1 && allowSingleValue)
+        {
+            parts = [parts[0], parts[0]];
+        }
+
+        if (parts.Length != 2
+            || !TryReadPositiveDouble(parts[0], out double first)
+            || !TryReadPositiveDouble(parts[1], out double second))
+        {
+            return null;
+        }
+
+        return $"{FormatNumber(first)}*{FormatNumber(second)}";
     }
 
     private void CalculateAndRender()
@@ -133,7 +565,7 @@ public partial class MainWindow : Window
         bool allowSingleValue,
         bool requireInteger)
     {
-        string raw = comboBox.Text.Trim();
+        string raw = comboBox.Text.Split('|', 2)[0].Trim();
 
         if (string.IsNullOrWhiteSpace(raw))
         {
@@ -491,6 +923,7 @@ public partial class MainWindow : Window
         StringBuilder builder = new();
 
         builder.AppendLine("传感器");
+        builder.AppendLine($"相机型号     = {CameraModelComboBox.SelectedItem as string ?? "--"}");
         builder.AppendLine($"像素数       = {FormatPair(input.PixelResolution.Value)}  {GetSource(input.PixelResolution)}");
         builder.AppendLine($"像元尺寸(um) = {FormatPair(input.PixelSize.Value)}  {GetSource(input.PixelSize)}");
 

@@ -94,6 +94,8 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="10" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="10" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -105,46 +107,46 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Row="0" Grid.Column="0">
+                <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3">
+                    <TextBlock Style="{StaticResource InputLabel}" Text="相机型号" />
+                    <ComboBox x:Name="CameraModelComboBox"
+                              Style="{StaticResource InputCombo}"
+                              IsEditable="False"
+                              IsTextSearchEnabled="True"
+                              MaxDropDownHeight="360"
+                              SelectionChanged="CameraModelSelectionChanged"
+                              ToolTip="选择相机型号后，自动带出分辨率和像元尺寸" />
+                </StackPanel>
+
+                <TextBlock Grid.Row="0"
+                           Grid.Column="4"
+                           Grid.ColumnSpan="3"
+                           Margin="0,0,0,6"
+                           VerticalAlignment="Bottom"
+                           Style="{StaticResource CaptionText}"
+                           Text="可先选型号直接填写；也可以先选分辨率或像元尺寸，再从筛选后的型号中选择。" />
+
+                <StackPanel Grid.Row="2" Grid.Column="0">
                     <TextBlock Style="{StaticResource InputLabel}" Text="像素数 宽*高" />
                     <ComboBox x:Name="PixelResolutionComboBox"
                               Style="{StaticResource InputCombo}"
                               TextBoxBase.TextChanged="InputTextChanged"
-                              SelectionChanged="TargetSelectionChanged"
-                              ToolTip="例如 5472*3648；可直接选择，也可手动输入">
-                        <ComboBoxItem Content="1920*1080" />
-                        <ComboBoxItem Content="2448*2048" />
-                        <ComboBoxItem Content="2592*1944" />
-                        <ComboBoxItem Content="3072*2048" />
-                        <ComboBoxItem Content="3840*2160" />
-                        <ComboBoxItem Content="4096*3000" />
-                        <ComboBoxItem Content="5472*3648" />
-                        <ComboBoxItem Content="5496*3672" />
-                        <ComboBoxItem Content="6000*4000" />
-                    </ComboBox>
+                              SelectionChanged="CameraParameterSelectionChanged"
+                              MaxDropDownHeight="300"
+                              ToolTip="例如 5472*3648；选择后会筛选匹配的相机型号和像元尺寸" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="0" Grid.Column="2">
+                <StackPanel Grid.Row="2" Grid.Column="2">
                     <TextBlock Style="{StaticResource InputLabel}" Text="像元尺寸 um" />
                     <ComboBox x:Name="PixelSizeComboBox"
                               Style="{StaticResource InputCombo}"
                               TextBoxBase.TextChanged="InputTextChanged"
-                              SelectionChanged="TargetSelectionChanged"
-                              ToolTip="例如 2.4*2.4；正方形像元也可以只填 2.4">
-                        <ComboBoxItem Content="1.85*1.85" />
-                        <ComboBoxItem Content="2.0*2.0" />
-                        <ComboBoxItem Content="2.4*2.4" />
-                        <ComboBoxItem Content="2.74*2.74" />
-                        <ComboBoxItem Content="2.8*2.8" />
-                        <ComboBoxItem Content="3.2*3.2" />
-                        <ComboBoxItem Content="3.45*3.45" />
-                        <ComboBoxItem Content="3.76*3.76" />
-                        <ComboBoxItem Content="5.86*5.86" />
-                        <ComboBoxItem Content="6.9*6.9" />
-                    </ComboBox>
+                              SelectionChanged="CameraParameterSelectionChanged"
+                              MaxDropDownHeight="300"
+                              ToolTip="例如 2.4*2.4；选择后会筛选匹配的相机型号和分辨率" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="0" Grid.Column="4">
+                <StackPanel Grid.Row="2" Grid.Column="4">
                     <TextBlock Style="{StaticResource InputLabel}" Text="工作距离 WD" />
                     <TextBox x:Name="WorkingDistanceTextBox"
                              Style="{StaticResource InputBox}"
@@ -152,7 +154,7 @@
                              ToolTip="例如 500，代表镜头到物体的距离" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="0" Grid.Column="6">
+                <StackPanel Grid.Row="2" Grid.Column="6">
                     <TextBlock Style="{StaticResource InputLabel}" Text="焦距 F" />
                     <TextBox x:Name="FocalLengthTextBox"
                              Style="{StaticResource InputBox}"
@@ -160,7 +162,7 @@
                              ToolTip="例如 25，代表镜头焦距" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="2" Grid.Column="0">
+                <StackPanel Grid.Row="4" Grid.Column="0">
                     <TextBlock Style="{StaticResource InputLabel}" Text="FOV 长边" />
                     <TextBox x:Name="FovLongTextBox"
                              Style="{StaticResource InputBox}"
@@ -168,7 +170,7 @@
                              ToolTip="可留空，程序会按传感器比例自动推算" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="2" Grid.Column="2">
+                <StackPanel Grid.Row="4" Grid.Column="2">
                     <TextBlock Style="{StaticResource InputLabel}" Text="FOV 短边" />
                     <TextBox x:Name="FovShortTextBox"
                              Style="{StaticResource InputBox}"
@@ -176,7 +178,7 @@
                              ToolTip="只知道短边时填这里，例如 100" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="2" Grid.Column="4">
+                <StackPanel Grid.Row="4" Grid.Column="4">
                     <TextBlock Style="{StaticResource InputLabel}" Text="放大倍率 M" />
                     <TextBox x:Name="MagnificationTextBox"
                              Style="{StaticResource InputBox}"
@@ -184,7 +186,7 @@
                              ToolTip="例如 0.064，无单位" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="2" Grid.Column="6">
+                <StackPanel Grid.Row="4" Grid.Column="6">
                     <TextBlock Style="{StaticResource InputLabel}" Text="我想求" />
                     <ComboBox x:Name="TargetComboBox"
                               Height="30"
