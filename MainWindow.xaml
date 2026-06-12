@@ -4,7 +4,8 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="机器视觉参数计算器"
+        Title="帅宇牌机器视觉参数计算器"
+        Icon="Assets/AppIcon.png"
         Height="799"
         MinHeight="660"
         Width="1000"
@@ -73,7 +74,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,10">
-            <TextBlock Text="机器视觉参数计算器"
+            <TextBlock Text="帅宇牌机器视觉参数计算器"
                        Foreground="#0F766E"
                        FontSize="24"
                        FontWeight="Bold" />

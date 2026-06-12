@@ -6,6 +6,18 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <RootNamespace>VisionFormulaCalculator</RootNamespace>
+    <AssemblyName>帅宇牌机器视觉参数计算器</AssemblyName>
+    <AssemblyTitle>帅宇牌机器视觉参数计算器</AssemblyTitle>
+    <Product>帅宇牌机器视觉参数计算器</Product>
+    <Company>帅宇牌</Company>
+    <Description>机器视觉相机、传感器与镜头参数计算工具</Description>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\AppIcon.ico" />
+    <Resource Include="Assets\AppIcon.png" />
+  </ItemGroup>
 
 </Project>
